@@ -1,32 +1,76 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { CategoryFilterBar } from '../../components/CategoryFilterBar';
 import { PrimaryButton } from '../../components/PrimaryButton';
+import { QuoteActionBar } from '../../components/QuoteActionBar';
 import { QuoteCard } from '../../components/QuoteCard';
 import { ScreenHeader } from '../../components/ScreenHeader';
 import { StateView } from '../../components/StateView';
 import { APP_STRINGS } from '../../constants/strings';
 import { COLORS, LAYOUT, SPACING, TYPOGRAPHY } from '../../constants/theme';
 import {
+  useQuoteActions,
+  type UseQuoteActionsOptions,
+} from '../../hooks/useQuoteActions';
+import {
   useQuoteGenerator,
   type UseQuoteGeneratorOptions,
 } from '../../hooks/useQuoteGenerator';
+import { ALL_CATEGORIES } from '../../types/quote';
 
 export interface QuoteScreenProps {
   readonly generatorOptions?: UseQuoteGeneratorOptions;
+  readonly actionOptions?: Omit<UseQuoteActionsOptions, 'quoteId'>;
 }
 
-export function QuoteScreen({ generatorOptions }: QuoteScreenProps): React.JSX.Element {
+export function QuoteScreen({
+  generatorOptions,
+  actionOptions,
+}: QuoteScreenProps): React.JSX.Element {
   const {
     status,
     currentQuote,
     error,
     totalQuotes,
+    allQuotesCount,
     viewedCount,
+    selectedFilter,
+    categoryCounts,
     canRequestNext,
+    isLoading,
+    selectFilter,
     showNextQuote,
     retry,
   } = useQuoteGenerator(generatorOptions);
+
+  const {
+    isCopying,
+    isSharing,
+    feedback,
+    didCopyCurrentQuote,
+    copyQuote,
+    shareCurrentQuote,
+  } = useQuoteActions({
+    ...actionOptions,
+    quoteId: currentQuote?.id ?? null,
+  });
+
+  const handleCopy = useCallback(() => {
+    if (currentQuote !== null) {
+      void copyQuote(currentQuote);
+    }
+  }, [copyQuote, currentQuote]);
+
+  const handleShare = useCallback(() => {
+    if (currentQuote !== null) {
+      void shareCurrentQuote(currentQuote);
+    }
+  }, [currentQuote, shareCurrentQuote]);
+
+  const handleShowAll = useCallback(() => {
+    selectFilter(ALL_CATEGORIES);
+  }, [selectFilter]);
 
   const renderContent = (): React.JSX.Element => {
     if (status === 'loading') {
@@ -44,7 +88,28 @@ export function QuoteScreen({ generatorOptions }: QuoteScreenProps): React.JSX.E
     }
 
     if (status === 'empty' || currentQuote === null) {
-      return <StateView variant="empty" onRetry={retry} />;
+      const isFilteredEmpty =
+        selectedFilter !== ALL_CATEGORIES && allQuotesCount > 0;
+
+      return (
+        <StateView
+          variant="empty"
+          title={
+            isFilteredEmpty
+              ? APP_STRINGS.emptyCategoryTitle(selectedFilter)
+              : undefined
+          }
+          message={
+            isFilteredEmpty
+              ? APP_STRINGS.emptyCategoryMessage(selectedFilter)
+              : undefined
+          }
+          retryLabel={
+            isFilteredEmpty ? 'Show All Categories' : APP_STRINGS.retryButton
+          }
+          onRetry={isFilteredEmpty ? handleShowAll : retry}
+        />
+      );
     }
 
     return <QuoteCard quote={currentQuote} />;
@@ -58,11 +123,32 @@ export function QuoteScreen({ generatorOptions }: QuoteScreenProps): React.JSX.E
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'right', 'bottom', 'left']}>
       <View style={styles.container}>
-        <ScreenHeader viewedCount={viewedCount} totalQuotes={totalQuotes} />
+        <ScreenHeader
+          viewedCount={viewedCount}
+          totalQuotes={totalQuotes}
+          activeFilter={selectedFilter}
+        />
+
+        <CategoryFilterBar
+          selectedFilter={selectedFilter}
+          categoryCounts={categoryCounts}
+          onSelectFilter={selectFilter}
+          disabled={isLoading || status === 'error'}
+        />
 
         <View style={styles.contentArea}>{renderContent()}</View>
 
         <View style={styles.actionArea}>
+          <QuoteActionBar
+            onCopy={handleCopy}
+            onShare={handleShare}
+            disabled={status !== 'ready' || currentQuote === null}
+            isCopying={isCopying}
+            isSharing={isSharing}
+            didCopy={didCopyCurrentQuote}
+            feedback={feedback}
+          />
+
           <PrimaryButton
             label={APP_STRINGS.newQuoteButton}
             onPress={showNextQuote}
@@ -92,15 +178,15 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: SPACING.xl,
     paddingTop: SPACING.lg,
-    paddingBottom: SPACING.xl,
+    paddingBottom: SPACING.lg,
   },
   contentArea: {
     flex: 1,
     justifyContent: 'center',
   },
   actionArea: {
-    paddingTop: SPACING.xl,
-    gap: SPACING.sm + 2,
+    paddingTop: SPACING.md,
+    gap: SPACING.sm,
   },
   hintText: {
     ...TYPOGRAPHY.caption,

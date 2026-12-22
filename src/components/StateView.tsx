@@ -10,6 +10,7 @@ export interface StateViewProps {
   readonly variant: StateViewVariant;
   readonly title?: string;
   readonly message?: string;
+  readonly retryLabel?: string;
   readonly onRetry?: () => void;
 }
 
@@ -17,6 +18,7 @@ export function StateView({
   variant,
   title,
   message,
+  retryLabel = APP_STRINGS.retryButton,
   onRetry,
 }: StateViewProps): React.JSX.Element {
   const isLoading = variant === 'loading';
@@ -60,10 +62,18 @@ export function StateView({
       {!isLoading && onRetry ? (
         <View style={styles.actionWrapper}>
           <PrimaryButton
-            label={APP_STRINGS.retryButton}
+            label={retryLabel}
             onPress={onRetry}
-            accessibilityLabel={APP_STRINGS.a11y.retryLabel}
-            accessibilityHint={APP_STRINGS.a11y.retryHint}
+            accessibilityLabel={
+              retryLabel === APP_STRINGS.retryButton
+                ? APP_STRINGS.a11y.retryLabel
+                : retryLabel
+            }
+            accessibilityHint={
+              retryLabel === APP_STRINGS.retryButton
+                ? APP_STRINGS.a11y.retryHint
+                : undefined
+            }
             testID="retry-button"
           />
         </View>

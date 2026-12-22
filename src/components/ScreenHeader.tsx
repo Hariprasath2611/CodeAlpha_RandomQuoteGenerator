@@ -2,12 +2,14 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { APP_STRINGS } from '../constants/strings';
 import { COLORS, RADII, SPACING, TYPOGRAPHY } from '../constants/theme';
+import { ALL_CATEGORIES, type QuoteFilter } from '../types/quote';
 
 export interface ScreenHeaderProps {
   readonly title?: string;
   readonly subtitle?: string;
   readonly viewedCount?: number;
   readonly totalQuotes?: number;
+  readonly activeFilter?: QuoteFilter;
 }
 
 export function ScreenHeader({
@@ -15,6 +17,7 @@ export function ScreenHeader({
   subtitle = APP_STRINGS.appSubtitle,
   viewedCount = 0,
   totalQuotes = 0,
+  activeFilter = ALL_CATEGORIES,
 }: ScreenHeaderProps): React.JSX.Element {
   const showCounter = totalQuotes > 0 && viewedCount > 0;
 
@@ -31,7 +34,11 @@ export function ScreenHeader({
         <View
           style={styles.counterPill}
           accessible
-          accessibilityLabel={APP_STRINGS.a11y.collectionCounter(viewedCount, totalQuotes)}
+          accessibilityLabel={APP_STRINGS.a11y.collectionCounter(
+            viewedCount,
+            totalQuotes,
+            activeFilter
+          )}
           testID="quote-counter"
         >
           <Text style={styles.counterText}>
