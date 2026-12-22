@@ -1,12 +1,13 @@
 import { act, renderHook } from '@testing-library/react-native';
 import { loadQuotes } from '../src/features/quotes/quoteService';
 import { useQuoteGenerator } from '../src/hooks/useQuoteGenerator';
-import type { Quote, QuoteLoadResult } from '../src/types/quote';
+import { ALL_CATEGORIES, type Quote, type QuoteLoadResult } from '../src/types/quote';
 
 const TEST_QUOTES: readonly Quote[] = [
   { id: 't-1', text: 'First test quote.', author: 'Author One', category: 'Motivation' },
   { id: 't-2', text: 'Second test quote.', author: 'Author Two', category: 'Education' },
-  { id: 't-3', text: 'Third test quote.', author: 'Author Three', category: 'Life' },
+  { id: 't-3', text: 'Third test quote.', author: 'Author Three', category: 'Motivation' },
+  { id: 't-4', text: 'Fourth test quote.', author: 'Author Four', category: 'Life' },
 ];
 
 describe('loadQuotes service', () => {
@@ -46,7 +47,9 @@ describe('useQuoteGenerator hook', () => {
 
     expect(result.current.status).toBe('ready');
     expect(result.current.currentQuote?.id).toBe('t-1');
-    expect(result.current.totalQuotes).toBe(3);
+    expect(result.current.selectedFilter).toBe(ALL_CATEGORIES);
+    expect(result.current.totalQuotes).toBe(4);
+    expect(result.current.allQuotesCount).toBe(4);
     expect(result.current.viewedCount).toBe(1);
     expect(result.current.canRequestNext).toBe(true);
     expect(result.current.error).toBeNull();
@@ -76,6 +79,97 @@ describe('useQuoteGenerator hook', () => {
 
     expect(result.current.currentQuote?.id).not.toBe(firstId);
     expect(result.current.viewedCount).toBe(2);
+  });
+
+  it('filters quotes by category and restricts showNextQuote to that category', async () => {
+    const { result } = await renderHook(() =>
+      useQuoteGenerator({
+        loadQuotesFn: () => ({ ok: true, quotes: TEST_QUOTES }),
+        random: () => 0,
+      })
+    );
+
+    expect(result.current.categoryCounts).toEqual({
+      All: 4,
+      Motivation: 2,
+      Education: 1,
+      Inspiration: 0,
+      Life: 1,
+    });
+
+    await act(async () => {
+      result.current.selectFilter('Motivation');
+    });
+
+    expect(result.current.selectedFilter).toBe('Motivation');
+    expect(result.current.totalQuotes).toBe(2);
+    expect(result.current.currentQuote?.category).toBe('Motivation');
+    expect(result.current.currentQuote?.id).toBe('t-3');
+    expect(result.current.viewedCount).toBe(1);
+    expect(result.current.canRequestNext).toBe(true);
+
+    await act(async () => {
+      result.current.showNextQuote();
+    });
+
+    expect(result.current.currentQuote?.category).toBe('Motivation');
+    expect(result.current.currentQuote?.id).toBe('t-1');
+    expect(result.current.viewedCount).toBe(2);
+  });
+
+  it('handles selecting an empty category and allows switching back to All', async () => {
+    const { result } = await renderHook(() =>
+      useQuoteGenerator({
+        loadQuotesFn: () => ({ ok: true, quotes: TEST_QUOTES }),
+        random: () => 0,
+      })
+    );
+
+    await act(async () => {
+      result.current.selectFilter('Inspiration');
+    });
+
+    expect(result.current.status).toBe('empty');
+    expect(result.current.selectedFilter).toBe('Inspiration');
+    expect(result.current.currentQuote).toBeNull();
+    expect(result.current.totalQuotes).toBe(0);
+    expect(result.current.allQuotesCount).toBe(4);
+    expect(result.current.canRequestNext).toBe(false);
+
+    await act(async () => {
+      result.current.selectFilter(ALL_CATEGORIES);
+    });
+
+    expect(result.current.status).toBe('ready');
+    expect(result.current.selectedFilter).toBe(ALL_CATEGORIES);
+    expect(result.current.currentQuote).not.toBeNull();
+    expect(result.current.totalQuotes).toBe(4);
+  });
+
+  it('treats re-selecting the active filter as a no-op', async () => {
+    const { result } = await renderHook(() =>
+      useQuoteGenerator({
+        loadQuotesFn: () => ({ ok: true, quotes: TEST_QUOTES }),
+        random: () => 0,
+      })
+    );
+
+    const initialQuote = result.current.currentQuote;
+
+    await act(async () => {
+      result.current.showNextQuote();
+    });
+
+    const afterNext = result.current.currentQuote;
+    const countAfterNext = result.current.viewedCount;
+
+    await act(async () => {
+      result.current.selectFilter(ALL_CATEGORIES);
+    });
+
+    expect(result.current.currentQuote?.id).toBe(afterNext?.id);
+    expect(result.current.currentQuote?.id).not.toBe(initialQuote?.id);
+    expect(result.current.viewedCount).toBe(countAfterNext);
   });
 
   it('disables next quote requests when only one quote is available', async () => {

@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { CategoryFilterBar } from '../src/components/CategoryFilterBar';
 import { PrimaryButton } from '../src/components/PrimaryButton';
+import { QuoteActionBar } from '../src/components/QuoteActionBar';
 import { QuoteCard } from '../src/components/QuoteCard';
 import { StateView } from '../src/components/StateView';
 import { APP_STRINGS } from '../src/constants/strings';
@@ -26,6 +28,13 @@ const LONG_QUOTE: Quote = {
   text: 'It is not the critic who counts; not the one who points out how the strong person stumbles. The credit belongs to the one who is actually in the arena, whose face is marred by dust and sweat and blood; who strives valiantly, who errs, and comes short again and again.',
   author: 'Theodore Roosevelt',
   category: 'Motivation',
+};
+
+const EDU_QUOTE: Quote = {
+  id: 'ui-3',
+  text: 'Curiosity is the wick in the candle of learning.',
+  author: 'William Arthur Ward',
+  category: 'Education',
 };
 
 async function renderWithSafeArea(ui: React.ReactElement) {
@@ -78,6 +87,64 @@ describe('Quote UI components', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('renders category filter chips with counts and selected state', async () => {
+    const onSelectFilter = jest.fn();
+    await render(
+      <CategoryFilterBar
+        selectedFilter="Education"
+        categoryCounts={{
+          All: 3,
+          Motivation: 1,
+          Education: 1,
+          Inspiration: 0,
+          Life: 1,
+        }}
+        onSelectFilter={onSelectFilter}
+      />
+    );
+
+    expect(screen.getByTestId('filter-chip-Education')).toHaveProp(
+      'accessibilityState',
+      { selected: true, disabled: false }
+    );
+    expect(screen.getByTestId('filter-chip-All')).toHaveProp('accessibilityState', {
+      selected: false,
+      disabled: false,
+    });
+
+    await fireEvent.press(screen.getByTestId('filter-chip-Motivation'));
+    expect(onSelectFilter).toHaveBeenCalledWith('Motivation');
+  });
+
+  it('renders copy and share actions with feedback banner in QuoteActionBar', async () => {
+    const onCopy = jest.fn();
+    const onShare = jest.fn();
+
+    await render(
+      <QuoteActionBar
+        onCopy={onCopy}
+        onShare={onShare}
+        didCopy
+        feedback={{ kind: 'success', message: APP_STRINGS.copySuccessMessage }}
+      />
+    );
+
+    const copyBtn = screen.getByTestId('copy-quote-button');
+    const shareBtn = screen.getByTestId('share-quote-button');
+
+    expect(copyBtn).toHaveProp('accessibilityRole', 'button');
+    expect(shareBtn).toHaveProp('accessibilityRole', 'button');
+    expect(screen.getByTestId('action-feedback')).toHaveTextContent(
+      APP_STRINGS.copySuccessMessage
+    );
+
+    await fireEvent.press(copyBtn);
+    await fireEvent.press(shareBtn);
+
+    expect(onCopy).toHaveBeenCalledTimes(1);
+    expect(onShare).toHaveBeenCalledTimes(1);
+  });
+
   it('renders loading, empty, and error states cleanly in StateView', async () => {
     const onRetry = jest.fn();
 
@@ -128,6 +195,67 @@ describe('QuoteScreen integration', () => {
     expect(screen.getByTestId('quote-counter')).toHaveTextContent('2 / 2');
   });
 
+  it('filters quotes by category chip and handles empty category recovery', async () => {
+    const quotes: readonly Quote[] = [SHORT_QUOTE, LONG_QUOTE, EDU_QUOTE];
+
+    await renderWithSafeArea(
+      <QuoteScreen
+        generatorOptions={{
+          loadQuotesFn: () => ({ ok: true, quotes }),
+          random: () => 0,
+        }}
+      />
+    );
+
+    expect(screen.getByTestId('quote-counter')).toHaveTextContent('1 / 3');
+
+    await fireEvent.press(screen.getByTestId('filter-chip-Education'));
+
+    expect(screen.getByTestId('quote-category')).toHaveTextContent('Education');
+    expect(screen.getByTestId('quote-text')).toHaveTextContent(EDU_QUOTE.text);
+    expect(screen.getByTestId('quote-counter')).toHaveTextContent('1 / 1');
+    expect(screen.getByTestId('new-quote-button')).toBeDisabled();
+
+    await fireEvent.press(screen.getByTestId('filter-chip-Inspiration'));
+
+    expect(screen.getByTestId('state-view-empty')).toBeTruthy();
+    expect(screen.getByText('No Inspiration quotes')).toBeTruthy();
+    expect(screen.getByTestId('copy-quote-button')).toBeDisabled();
+    expect(screen.getByTestId('share-quote-button')).toBeDisabled();
+
+    await fireEvent.press(screen.getByTestId('retry-button'));
+
+    expect(screen.getByTestId('quote-card')).toBeTruthy();
+    expect(screen.getByTestId('quote-counter')).toHaveTextContent('1 / 3');
+  });
+
+  it('copies and shares the displayed quote with clear feedback', async () => {
+    const copyFn = jest.fn().mockResolvedValue({ ok: true });
+    const shareFn = jest.fn().mockResolvedValue({ status: 'dismissed' });
+
+    await renderWithSafeArea(
+      <QuoteScreen
+        generatorOptions={{
+          loadQuotesFn: () => ({ ok: true, quotes: [SHORT_QUOTE, LONG_QUOTE] }),
+          random: () => 0,
+        }}
+        actionOptions={{ copyFn, shareFn }}
+      />
+    );
+
+    await fireEvent.press(screen.getByTestId('copy-quote-button'));
+    expect(copyFn).toHaveBeenCalledWith(SHORT_QUOTE);
+    expect(screen.getByTestId('action-feedback')).toHaveTextContent(
+      APP_STRINGS.copySuccessMessage
+    );
+
+    await fireEvent.press(screen.getByTestId('share-quote-button'));
+    expect(shareFn).toHaveBeenCalledWith(SHORT_QUOTE);
+    expect(screen.getByTestId('action-feedback')).toHaveTextContent(
+      APP_STRINGS.shareDismissedMessage
+    );
+  });
+
   it('displays empty state when no quotes are available', async () => {
     await renderWithSafeArea(
       <QuoteScreen
@@ -139,6 +267,8 @@ describe('QuoteScreen integration', () => {
 
     expect(screen.getByTestId('state-view-empty')).toBeTruthy();
     expect(screen.getByTestId('new-quote-button')).toBeDisabled();
+    expect(screen.getByTestId('copy-quote-button')).toBeDisabled();
+    expect(screen.getByTestId('share-quote-button')).toBeDisabled();
   });
 
   it('displays error state and recovers when retry is pressed', async () => {
