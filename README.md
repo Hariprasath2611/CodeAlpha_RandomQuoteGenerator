@@ -1,8 +1,8 @@
 # Random Quote Generator (`CodeAlpha_RandomQuoteGenerator`)
 
-**CodeAlpha App Development Internship — Project 2 (Day 7/22: Category Filtering, Copy and Share)**
+**CodeAlpha App Development Internship — Project 2 (Day 8/22: Favorites System)**
 
-A clean, accessible React Native mobile application built with Expo and strict TypeScript that presents curated inspirational, motivational, educational, and life-related quotes with category filtering, clipboard copying, and native sharing.
+A clean, accessible React Native mobile application built with Expo and strict TypeScript that presents curated inspirational, motivational, educational, and life-related quotes with category filtering, clipboard copying, native sharing, and a persistent Favorites system.
 
 ---
 
@@ -14,10 +14,13 @@ A clean, accessible React Native mobile application built with Expo and strict T
 - **Non-repeating random selection:** Pressing **New Quote** selects another random quote from the active category pool without immediately repeating the current quote when two or more eligible quotes exist.
 - **Copy Quote:** Copies the formatted quote text and author attribution using `expo-clipboard`, with transient success/failure feedback, automatic clearing, and in-flight guards against rapid repeated taps.
 - **Share Quote:** Opens the native Android share sheet via React Native's built-in `Share` API with formatted quote text and author attribution, gracefully handling user cancellation and sharing errors.
-- **Responsive quote presentation:** Supports short, medium, and long quotes with adaptive typography and scrollable overflow inside the quote card so controls stay accessible on compact Android screens.
-- **Graceful state handling:** Dedicated UI states for loading, empty collections, empty categories (with one-tap **Show All Categories** recovery), and errors with retry recovery.
-- **Accessibility ready:** Clear accessibility labels, hints, roles, selected/busy/disabled states, live region announcements, minimum touch target sizing (48–52dp), and high-contrast colors.
-- **Decoupled, testable architecture:** Business logic, validation, filtering, clipboard/share helpers, state management, and quote data are strictly separated from UI components.
+- **Favorites System:**
+  - **Save / Saved toggle:** Bookmark button directly on the quote card clearly indicates saved state (`☆ Save` / `★ Saved`) and prevents duplicates.
+  - **Dedicated Favorites screen:** Accessible via a lightweight two-tab bottom navigation bar (**Quotes** / **Favorites** with live count badge). Displays saved quotes with author, category badge, and a one-tap **Remove** button.
+  - **Empty state & quick navigation:** Helpful empty-state message with a **Browse Quotes** button that returns directly to the quote generator while preserving your active category and current quote.
+  - **Live synchronization:** Saving or removing a quote updates both screens and the tab badge immediately through `FavoritesContext`.
+- **Persistent local storage:** Saves favorites locally with `@react-native-async-storage/async-storage` under a versioned payload (`@random_quote_generator/favorites_v1`, `version: 1`) with corruption recovery, hydration guards, and serialized write queuing to prevent race conditions or accidental data loss.
+- **Responsive & accessible UI:** Adaptive long-quote typography, scrollable quote card overflow, minimum 48–52dp touch targets, accessible roles/labels/hints/states (`selected`, `busy`, `disabled`), and live region announcements.
 
 ---
 
@@ -27,6 +30,7 @@ A clean, accessible React Native mobile application built with Expo and strict T
 | --- | --- |
 | Framework | React Native `0.88.2` + Expo SDK `58` (`~58.1.4`) |
 | Language | TypeScript (`~6.0.3`, strict mode + extra safety flags) |
+| Local Persistence | `@react-native-async-storage/async-storage` (`2.2.0`) |
 | Clipboard | `expo-clipboard` (`~58.0.4`) |
 | Native Sharing | React Native built-in `Share` API |
 | Safe Area Handling | `react-native-safe-area-context` (`~5.11.1`) |
@@ -36,6 +40,21 @@ A clean, accessible React Native mobile application built with Expo and strict T
 | Runtime Testing | Expo Go on physical Android device |
 
 All runtime dependencies are Expo-compatible and validated via `expo install --check`.
+
+---
+
+## Storage Implementation
+
+Favorites persistence is isolated in `src/features/favorites/favoritesStorage.ts` and managed globally by `FavoritesProvider` (`src/features/favorites/FavoritesContext.tsx`):
+
+- **Storage key:** `@random_quote_generator/favorites_v1`
+- **Schema format:** `{ version: 1, favorites: FavoriteQuote[] }` where each entry extends `Quote` with a `savedAt` ISO timestamp.
+- **Validation & recovery:** On hydration, the stored JSON is parsed safely and each entry is validated with `isValidFavoriteQuote` (reusing `isValidQuote`) and deduplicated by ID.
+  - Missing key → returns an empty list cleanly.
+  - Partial malformed entries → drops invalid/duplicate items, keeps all valid saved quotes, and surfaces a non-blocking storage notice.
+  - Unparseable JSON, unsupported schema version, or read error → returns a typed error and **never** overwrites the existing stored data automatically.
+- **Data-loss prevention:** Mutations are ignored until hydration completes (`isHydratedRef`), and writes are serialized through a sequential promise queue (`writeQueueRef`) backed by a live ref snapshot (`favoritesRef`) so rapid toggles cannot race or lose updates.
+- **Testability:** Both `loadFavorites`/`saveFavorites` and `FavoritesProvider` accept an injectable `FavoritesStorageDriver`, keeping tests fast and deterministic without relying on device storage.
 
 ---
 
@@ -67,7 +86,7 @@ npm install
 | `npm run web` | Start Expo for web |
 | `npm run typecheck` | Run strict TypeScript type checking (`tsc --noEmit`) |
 | `npm run lint` | Run ESLint across the repository |
-| `npm test` | Run the Jest unit, hook, and component test suites |
+| `npm test` | Run the Jest unit, hook, storage, and component test suites |
 | `npm run test:watch` | Run Jest in interactive watch mode |
 | `npm run check:expo` | Validate dependency compatibility with the installed Expo SDK |
 | `npm run export:android` | Export an Android production Hermes bundle into `dist/` |
@@ -76,18 +95,21 @@ npm install
 
 ## Testing & Verification
 
-The test suite (`tests/` — 8 suites, 60 tests) covers:
+The test suite (`tests/` — **11 suites, 76 tests**) covers:
 
-1. **Quote dataset integrity (`tests/quoteData.test.ts`):** At least 50 entries, schema validity, trimmed fields, unique IDs, unique normalized texts, category coverage, and short/long quote coverage.
+1. **Quote dataset integrity (`tests/quoteData.test.ts`):** 60 curated entries, schema validity, unique IDs, unique normalized texts, category balance, and short/long quote coverage.
 2. **Validation utilities (`tests/quoteValidation.test.ts`):** Text normalization, type guards, duplicate ID/text detection, malformed entry filtering, and validation reports.
-3. **Selection logic (`tests/quoteSelector.test.ts`):** RNG clamping edge cases, empty and single-quote behavior, two-quote alternation, deterministic RNG injection, and 500 consecutive non-repeat trials.
-4. **Category filtering (`tests/quoteFiltering.test.ts`):** `All` behavior, strict filtering per category, empty category handling, per-category counts, and non-repeating random selection within an active category.
-5. **Copy & Share utilities (`tests/quoteActions.test.ts`):** Output formatting, clipboard success/false/exception handling, and native share sheet shared/dismissed/error results.
-6. **Quote generator hook (`tests/useQuoteGenerator.test.ts`):** Initial quote loading, non-repeating `showNextQuote`, category switching, empty-category recovery, no-op re-selection, single-quote guard, empty state, and error recovery via `retry`.
-7. **Quote actions hook (`tests/useQuoteActions.test.ts`):** Copy success/error feedback, auto-dismiss timeout, in-flight duplicate tap guards for copy and share, dismissal/error feedback, and stale feedback reset on quote change.
-8. **UI components & screen (`tests/quoteComponents.test.tsx`):** `QuoteCard`, `PrimaryButton`, `CategoryFilterBar`, `QuoteActionBar`, `StateView`, and full `QuoteScreen` integration flows (filtering, empty category recovery, copy/share feedback, error recovery, and Day 6 regressions).
+3. **Selection logic (`tests/quoteSelector.test.ts`):** RNG clamping edge cases, empty/single-quote behavior, two-quote alternation, deterministic RNG injection, and 500 consecutive non-repeat trials.
+4. **Category filtering (`tests/quoteFiltering.test.ts`):** `All` behavior, strict per-category filtering, empty category handling, counts, and non-repeating selection within an active category.
+5. **Copy & Share utilities (`tests/quoteActions.test.ts`):** Formatting, clipboard success/false/exception handling, and native share sheet shared/dismissed/error results.
+6. **Quote generator hook (`tests/useQuoteGenerator.test.ts`):** Initial quote load, non-repeating `showNextQuote`, category switching, empty-category recovery, single-quote guard, empty state, and error recovery.
+7. **Quote actions hook (`tests/useQuoteActions.test.ts`):** Copy success/error feedback, auto-dismiss timeout, in-flight duplicate tap guards, share dismissal/error feedback, and quote-change cleanup.
+8. **Favorites logic (`tests/favoritesLogic.test.ts`):** Checking, adding (newest first), duplicate prevention, removing, toggling, and deduplicating favorite entries.
+9. **Favorites storage (`tests/favoritesStorage.test.ts`):** Save/load round-trips, missing key handling, corrupted JSON protection (no overwrite), schema version rejection, partial entry recovery, and read/write failure handling.
+10. **Favorites integration & sync (`tests/favoritesIntegration.test.tsx`):** Saving on `QuoteScreen`, displaying on `FavoritesScreen`, removing & syncing back, simulated app restart persistence, empty state navigation, and corrupted storage warning UI.
+11. **UI components & regressions (`tests/quoteComponents.test.tsx`):** `QuoteCard`, `PrimaryButton`, `CategoryFilterBar`, `QuoteActionBar`, `StateView`, and full `QuoteScreen` integration flows covering Day 6 & Day 7 functionality.
 
-Run all checks before pushing:
+Run all checks:
 
 ```bash
 npm test
@@ -103,57 +125,61 @@ npm run export:android
 
 ```text
 CodeAlpha_RandomQuoteGenerator/
-├── App.tsx                         # Root SafeAreaProvider, StatusBar, and QuoteScreen entry
-├── index.ts                        # Expo root component registration
-├── app.json                        # Expo & Android app metadata
-├── tsconfig.json                   # Strict TypeScript configuration
-├── eslint.config.js                # ESLint flat config using eslint-config-expo
-├── jest.config.js                  # Jest configuration using jest-expo
-├── assets/                         # App icons and splash assets
+├── App.tsx                             # Root providers and two-tab Quotes / Favorites shell
+├── index.ts                            # Expo root component registration
+├── app.json                            # Expo & Android app metadata
+├── tsconfig.json                       # Strict TypeScript configuration
+├── eslint.config.js                    # ESLint flat config using eslint-config-expo
+├── jest.config.js                      # Jest configuration using jest-expo
+├── jest.setup.js                       # Official AsyncStorage Jest mock registration
+├── assets/                             # App icons and splash assets
 ├── src/
 │   ├── components/
-│   │   ├── CategoryFilterBar.tsx   # Scrollable accessible category filter chips with counts
-│   │   ├── PrimaryButton.tsx       # Accessible reusable primary CTA button
-│   │   ├── QuoteActionBar.tsx      # Copy/Share action buttons and transient feedback slot
-│   │   ├── QuoteCard.tsx           # Scroll-safe quote card with adaptive long-quote typography
-│   │   ├── ScreenHeader.tsx        # App title, subtitle, and active-pool counter pill
-│   │   └── StateView.tsx           # Loading, empty (incl. category), and error state view
+│   │   ├── BottomTabBar.tsx            # Accessible two-tab bar with live favorites badge
+│   │   ├── CategoryFilterBar.tsx       # Scrollable category filter chips with counts
+│   │   ├── FavoriteQuoteCard.tsx       # Saved quote card with category and Remove action
+│   │   ├── PrimaryButton.tsx           # Accessible reusable primary CTA button
+│   │   ├── QuoteActionBar.tsx          # Copy/Share action buttons and feedback slot
+│   │   ├── QuoteCard.tsx               # Scroll-safe quote card with Save/Saved toggle
+│   │   ├── ScreenHeader.tsx            # App title, subtitle, and counter pill
+│   │   └── StateView.tsx               # Loading, empty, and error state view
 │   ├── constants/
-│   │   ├── strings.ts              # Centralized UI copy and accessibility labels
-│   │   └── theme.ts                # Design tokens (colors, spacing, radii, typography)
+│   │   ├── strings.ts                  # Centralized UI copy and accessibility labels
+│   │   └── theme.ts                    # Design tokens (colors, spacing, radii, typography)
 │   ├── data/
-│   │   └── quotes.ts               # 60 curated, typed local quotes separated from UI
+│   │   └── quotes.ts                   # 60 curated, typed local quotes separated from UI
 │   ├── features/
+│   │   ├── favorites/
+│   │   │   ├── FavoritesContext.tsx    # Synchronized persisted state provider & hook
+│   │   │   ├── FavoritesScreen.tsx     # Dedicated Favorites list & empty/warning UI
+│   │   │   ├── favoritesLogic.ts       # Pure add/remove/toggle/dedupe helpers
+│   │   │   └── favoritesStorage.ts     # Versioned AsyncStorage load/save & recovery
 │   │   └── quotes/
-│   │       ├── QuoteScreen.tsx     # Main screen integrating header, filters, card, and actions
-│   │       ├── quoteSelector.ts    # Pure category filtering, counting, and random selection
-│   │       └── quoteService.ts     # Data loading and typed error boundary
+│   │       ├── QuoteScreen.tsx         # Main screen with filter, card, save, copy & share
+│   │       ├── quoteSelector.ts        # Pure category filtering, counts & random selection
+│   │       └── quoteService.ts         # Data loading and typed error boundary
 │   ├── hooks/
-│   │   ├── useQuoteActions.ts      # Async copy/share hook with tap guards and feedback timer
-│   │   └── useQuoteGenerator.ts    # State hook for filter, quote selection, and error states
+│   │   ├── useQuoteActions.ts          # Async copy/share hook with tap guards and timer
+│   │   └── useQuoteGenerator.ts        # State hook for filter, selection, and error states
 │   ├── types/
-│   │   └── quote.ts                # Shared strict TypeScript types and filter/action unions
+│   │   ├── favorite.ts                 # FavoriteQuote, storage driver, and error types
+│   │   └── quote.ts                    # Quote, category, filter, and action result types
 │   └── utils/
-│       ├── quoteActions.ts         # Quote formatting, clipboard copy, and native share helpers
-│       └── quoteValidation.ts      # Validation, normalization, and duplicate detection
+│       ├── quoteActions.ts             # Formatting, clipboard copy, and native share helpers
+│       └── quoteValidation.ts          # Validation, normalization, and duplicate detection
 └── tests/
-    ├── quoteActions.test.ts        # Formatting, clipboard, and share utility tests
-    ├── quoteComponents.test.tsx    # Component and QuoteScreen integration tests
-    ├── quoteData.test.ts           # Curated dataset validation tests
-    ├── quoteFiltering.test.ts      # Category filtering and counting tests
-    ├── quoteSelector.test.ts       # Pure random selector unit tests
-    ├── quoteValidation.test.ts     # Validation utility unit tests
-    ├── useQuoteActions.test.ts     # Copy/share hook tests with timers and tap guards
-    └── useQuoteGenerator.test.ts   # Service, filter, and quote state hook tests
+    ├── favoritesIntegration.test.tsx   # Sync, restart persistence, and corruption UI tests
+    ├── favoritesLogic.test.ts          # Pure favorites manipulation unit tests
+    ├── favoritesStorage.test.ts        # Storage schema, recovery, and error unit tests
+    ├── quoteActions.test.ts            # Formatting, clipboard, and share utility tests
+    ├── quoteComponents.test.tsx        # Component and QuoteScreen integration tests
+    ├── quoteData.test.ts               # Curated dataset validation tests
+    ├── quoteFiltering.test.ts          # Category filtering and counting tests
+    ├── quoteSelector.test.ts           # Pure random selector unit tests
+    ├── quoteValidation.test.ts         # Validation utility unit tests
+    ├── useQuoteActions.test.ts         # Copy/share hook tests with timers and tap guards
+    └── useQuoteGenerator.test.ts       # Service, filter, and quote state hook tests
 ```
-
-### Key Architectural Decisions
-
-- **Pure filtering and selection:** `filterQuotesByCategory`, `countQuotesByCategory`, and `selectRandomQuote` are pure functions with injectable RNGs, keeping logic deterministic and easy to unit test.
-- **No business logic in components:** UI components render state and invoke callbacks; filtering, validation, clipboard, and share logic live in `src/features/quotes/`, `src/utils/`, and `src/hooks/`.
-- **Safe asynchronous actions:** `useQuoteActions` uses ref-based in-flight locks to guard against rapid repeated taps, scopes feedback to `quoteId` without cascading `useEffect` state updates, and cleans up timers on unmount.
-- **Minimal Expo-compatible dependencies:** Uses only `expo-clipboard`, built-in React Native `Share`, and `react-native-safe-area-context` on top of core Expo packages.
-- **Project isolation:** Built completely independently from `CodeAlpha_FlashcardQuizApp`.
 
 ---
 
@@ -161,18 +187,21 @@ CodeAlpha_RandomQuoteGenerator/
 
 ### Day 6/22 — Foundation and Core Quote Experience (Complete)
 - [x] Independent Expo React Native + strict TypeScript project foundation
-- [x] Strongly typed `Quote` model and 60 curated unique local quotes
-- [x] Pure non-repeating random quote selection logic and validation utilities
-- [x] Accessible, responsive UI with loading, empty, and error/retry states
-- [x] Tested on physical Android device via Expo Go and pushed to GitHub
+- [x] Typed `Quote` model, 60 unique local quotes, pure non-repeating selection, accessible UI
+- [x] Verified on physical Android device via Expo Go and pushed to GitHub
 
-### Day 7/22 — Category Filtering, Copy and Share (Complete — pending device re-check)
-- [x] Category filtering with **All**, **Motivation**, **Education**, **Inspiration**, and **Life** plus quote counts
-- [x] Active-category random selection without immediate repeats and empty-category recovery
-- [x] **Copy Quote** action via `expo-clipboard` with success/failure feedback and duplicate-tap guards
-- [x] **Share Quote** action via native React Native `Share` API with cancel/error handling
-- [x] Updated automated test suite (8 suites, 60 passing tests), typecheck, ESLint, `expo install --check`, and Android export
-- [ ] Physical Android device verification of Day 7 filtering, clipboard, and share sheet via Expo Go
+### Day 7/22 — Category Filtering, Copy and Share (Complete)
+- [x] Category filtering (**All**, **Motivation**, **Education**, **Inspiration**, **Life**) with counts and empty-category recovery
+- [x] **Copy Quote** via `expo-clipboard` and **Share Quote** via built-in React Native `Share` API
+- [x] Verified with automated tests, strict TS, ESLint, `expo install --check`, and Android export
+
+### Day 8/22 — Favorites System (Complete — pending device verification)
+- [x] Favorite/bookmark toggle (`☆ Save` / `★ Saved`) on `QuoteCard` with duplicate prevention
+- [x] Versioned persistent local storage via `@react-native-async-storage/async-storage` with corruption safety and serialized write queue
+- [x] Dedicated **Favorites** screen with saved quote cards, category & author details, **Remove** action, empty state, and storage warning banner
+- [x] Live synchronization across **Quotes** and **Favorites** tabs via `FavoritesContext`
+- [x] Automated tests (11 suites, 76 passing tests), strict TypeScript, ESLint, `expo install --check`, and Android export
+- [ ] Physical Android device verification via Expo Go (save, remove, restart persistence, tab switching)
 
 ---
 
