@@ -4,6 +4,7 @@ export const COLORS = {
   background: '#F7F3EC',
   surface: '#FFFFFF',
   surfaceMuted: '#EFEAE0',
+  surfacePressed: '#E6DFD2',
   border: '#E4DCD0',
   textPrimary: '#1D2421',
   textSecondary: '#58625D',
@@ -13,6 +14,8 @@ export const COLORS = {
   accentTint: '#E6F0EE',
   onAccent: '#FFFFFF',
   quoteMark: '#D8CFC0',
+  success: '#1D6B4F',
+  successTint: '#E6F3EE',
   error: '#B23A2E',
   errorTint: '#F9ECEA',
 } as const;
