@@ -6,7 +6,7 @@ module.exports = [
     ignores: ['dist/**', 'coverage/**', 'node_modules/**', '.expo/**'],
   },
   {
-    files: ['**/*.test.ts', '**/*.test.tsx', 'tests/**/*'],
+    files: ['**/*.test.ts', '**/*.test.tsx', 'tests/**/*', 'jest.setup.js'],
     languageOptions: {
       globals: {
         describe: 'readonly',

@@ -8,13 +8,25 @@ import { QuoteCard } from '../src/components/QuoteCard';
 import { StateView } from '../src/components/StateView';
 import { APP_STRINGS } from '../src/constants/strings';
 import { TYPOGRAPHY } from '../src/constants/theme';
+import { FavoritesProvider } from '../src/features/favorites/FavoritesContext';
 import { QuoteScreen } from '../src/features/quotes/QuoteScreen';
+import type { FavoritesStorageDriver } from '../src/types/favorite';
 import type { Quote, QuoteLoadResult } from '../src/types/quote';
 
 const INITIAL_SAFE_AREA_METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 24, left: 0, right: 0, bottom: 16 },
 };
+
+function createTestStorageDriver(): FavoritesStorageDriver {
+  const store = new Map<string, string>();
+  return {
+    getItem: async (key) => store.get(key) ?? null,
+    setItem: async (key, value) => {
+      store.set(key, value);
+    },
+  };
+}
 
 const SHORT_QUOTE: Quote = {
   id: 'ui-1',
@@ -39,7 +51,11 @@ const EDU_QUOTE: Quote = {
 
 async function renderWithSafeArea(ui: React.ReactElement) {
   return render(
-    <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>{ui}</SafeAreaProvider>
+    <SafeAreaProvider initialMetrics={INITIAL_SAFE_AREA_METRICS}>
+      <FavoritesProvider storageDriver={createTestStorageDriver()}>
+        {ui}
+      </FavoritesProvider>
+    </SafeAreaProvider>
   );
 }
 
