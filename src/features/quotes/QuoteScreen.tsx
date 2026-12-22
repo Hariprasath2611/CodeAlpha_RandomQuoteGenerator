@@ -18,15 +18,18 @@ import {
   type UseQuoteGeneratorOptions,
 } from '../../hooks/useQuoteGenerator';
 import { ALL_CATEGORIES } from '../../types/quote';
+import { useFavorites } from '../favorites/FavoritesContext';
 
 export interface QuoteScreenProps {
   readonly generatorOptions?: UseQuoteGeneratorOptions;
   readonly actionOptions?: Omit<UseQuoteActionsOptions, 'quoteId'>;
+  readonly includeBottomInset?: boolean;
 }
 
 export function QuoteScreen({
   generatorOptions,
   actionOptions,
+  includeBottomInset = true,
 }: QuoteScreenProps): React.JSX.Element {
   const {
     status,
@@ -43,6 +46,13 @@ export function QuoteScreen({
     showNextQuote,
     retry,
   } = useQuoteGenerator(generatorOptions);
+
+  const {
+    isFavorite,
+    isHydrated,
+    error: favoritesError,
+    toggleFavorite,
+  } = useFavorites();
 
   const {
     isCopying,
@@ -68,9 +78,17 @@ export function QuoteScreen({
     }
   }, [currentQuote, shareCurrentQuote]);
 
+  const handleToggleFavorite = useCallback(() => {
+    if (currentQuote !== null) {
+      void toggleFavorite(currentQuote);
+    }
+  }, [currentQuote, toggleFavorite]);
+
   const handleShowAll = useCallback(() => {
     selectFilter(ALL_CATEGORIES);
   }, [selectFilter]);
+
+  const currentIsFavorite = isFavorite(currentQuote?.id ?? null);
 
   const renderContent = (): React.JSX.Element => {
     if (status === 'loading') {
@@ -112,7 +130,14 @@ export function QuoteScreen({
       );
     }
 
-    return <QuoteCard quote={currentQuote} />;
+    return (
+      <QuoteCard
+        quote={currentQuote}
+        isFavorite={currentIsFavorite}
+        onToggleFavorite={handleToggleFavorite}
+        favoriteDisabled={!isHydrated}
+      />
+    );
   };
 
   const hintText =
@@ -120,8 +145,18 @@ export function QuoteScreen({
       ? APP_STRINGS.singleQuoteHint
       : APP_STRINGS.footerHint;
 
+  const edges = includeBottomInset
+    ? (['top', 'right', 'bottom', 'left'] as const)
+    : (['top', 'right', 'left'] as const);
+
+  const effectiveFeedback =
+    feedback ??
+    (favoritesError?.code === 'WRITE_FAILED'
+      ? { kind: 'error' as const, message: favoritesError.message }
+      : null);
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'right', 'bottom', 'left']}>
+    <SafeAreaView style={styles.safeArea} edges={edges}>
       <View style={styles.container}>
         <ScreenHeader
           viewedCount={viewedCount}
@@ -146,7 +181,7 @@ export function QuoteScreen({
             isCopying={isCopying}
             isSharing={isSharing}
             didCopy={didCopyCurrentQuote}
-            feedback={feedback}
+            feedback={effectiveFeedback}
           />
 
           <PrimaryButton
@@ -178,7 +213,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: SPACING.xl,
     paddingTop: SPACING.lg,
-    paddingBottom: SPACING.lg,
+    paddingBottom: SPACING.md,
   },
   contentArea: {
     flex: 1,

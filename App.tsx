@@ -1,13 +1,68 @@
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
+import React, { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { BottomTabBar } from './src/components/BottomTabBar';
+import {
+  FavoritesProvider,
+  useFavorites,
+} from './src/features/favorites/FavoritesContext';
+import { FavoritesScreen } from './src/features/favorites/FavoritesScreen';
 import { QuoteScreen } from './src/features/quotes/QuoteScreen';
+import type { AppTab } from './src/types/favorite';
+
+function AppContent(): React.JSX.Element {
+  const [activeTab, setActiveTab] = useState<AppTab>('quotes');
+  const { favoritesCount } = useFavorites();
+
+  return (
+    <View style={styles.root}>
+      <View
+        style={[
+          styles.screenWrapper,
+          activeTab !== 'quotes' && styles.hiddenScreen,
+        ]}
+      >
+        <QuoteScreen includeBottomInset={false} />
+      </View>
+
+      {activeTab === 'favorites' ? (
+        <View style={styles.screenWrapper}>
+          <FavoritesScreen
+            onBrowseQuotes={() => setActiveTab('quotes')}
+            includeBottomInset={false}
+          />
+        </View>
+      ) : null}
+
+      <BottomTabBar
+        activeTab={activeTab}
+        favoritesCount={favoritesCount}
+        onSelectTab={setActiveTab}
+      />
+    </View>
+  );
+}
 
 export default function App(): React.JSX.Element {
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <QuoteScreen />
+      <FavoritesProvider>
+        <StatusBar style="dark" />
+        <AppContent />
+      </FavoritesProvider>
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+  screenWrapper: {
+    flex: 1,
+  },
+  hiddenScreen: {
+    display: 'none',
+  },
+});

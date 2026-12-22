@@ -10,6 +10,8 @@ export interface ScreenHeaderProps {
   readonly viewedCount?: number;
   readonly totalQuotes?: number;
   readonly activeFilter?: QuoteFilter;
+  readonly counterText?: string;
+  readonly counterAccessibilityLabel?: string;
 }
 
 export function ScreenHeader({
@@ -18,8 +20,15 @@ export function ScreenHeader({
   viewedCount = 0,
   totalQuotes = 0,
   activeFilter = ALL_CATEGORIES,
+  counterText,
+  counterAccessibilityLabel,
 }: ScreenHeaderProps): React.JSX.Element {
-  const showCounter = totalQuotes > 0 && viewedCount > 0;
+  const showCounter =
+    counterText !== undefined || (totalQuotes > 0 && viewedCount > 0);
+  const resolvedCounterText = counterText ?? `${viewedCount} / ${totalQuotes}`;
+  const resolvedCounterLabel =
+    counterAccessibilityLabel ??
+    APP_STRINGS.a11y.collectionCounter(viewedCount, totalQuotes, activeFilter);
 
   return (
     <View style={styles.container}>
@@ -34,16 +43,10 @@ export function ScreenHeader({
         <View
           style={styles.counterPill}
           accessible
-          accessibilityLabel={APP_STRINGS.a11y.collectionCounter(
-            viewedCount,
-            totalQuotes,
-            activeFilter
-          )}
+          accessibilityLabel={resolvedCounterLabel}
           testID="quote-counter"
         >
-          <Text style={styles.counterText}>
-            {viewedCount} / {totalQuotes}
-          </Text>
+          <Text style={styles.counterText}>{resolvedCounterText}</Text>
         </View>
       ) : null}
     </View>
