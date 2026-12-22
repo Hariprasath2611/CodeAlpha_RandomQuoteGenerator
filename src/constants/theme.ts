@@ -16,6 +16,9 @@ export const COLORS = {
   quoteMark: '#D8CFC0',
   success: '#1D6B4F',
   successTint: '#E6F3EE',
+  favorite: '#A65D14',
+  favoriteTint: '#FDF1E1',
+  favoriteBorder: '#E9C99B',
   error: '#B23A2E',
   errorTint: '#F9ECEA',
 } as const;

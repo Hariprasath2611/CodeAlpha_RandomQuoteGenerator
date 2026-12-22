@@ -24,6 +24,24 @@ export const APP_STRINGS = {
   copyErrorMessage: 'Could not copy quote. Please try again.',
   shareDismissedMessage: 'Share cancelled.',
   shareErrorMessage: 'Could not share quote. Please try again.',
+  saveFavoriteButton: 'Save',
+  savedFavoriteButton: 'Saved',
+  removeFavoriteButton: 'Remove',
+  favoritesTabLabel: 'Favorites',
+  quotesTabLabel: 'Quotes',
+  favoritesScreenTitle: 'Favorites',
+  favoritesScreenSubtitle: 'Quotes you have saved for later',
+  favoritesLoadingTitle: 'Loading favorites…',
+  favoritesLoadingMessage: 'Reading your saved quotes from device storage.',
+  favoritesEmptyTitle: 'No favorites yet',
+  favoritesEmptyMessage:
+    'Tap Save on any quote you love and it will appear here for quick access anytime.',
+  browseQuotesButton: 'Browse Quotes',
+  favoritesStorageWarningTitle: 'Storage notice',
+  favoritesCorruptedMessage:
+    'Some previously saved favorites could not be read. New favorites you save will be stored safely.',
+  favoritesWriteErrorMessage:
+    'Could not save your favorites change. Please try again.',
   a11y: {
     newQuoteLabel: 'Show a new random quote',
     newQuoteHint:
@@ -46,5 +64,18 @@ export const APP_STRINGS = {
       filter === 'All'
         ? `Quote ${shown} viewed from ${total} available quotes`
         : `Quote ${shown} viewed from ${total} ${filter} quotes`,
+    saveFavoriteLabel: 'Save quote to favorites',
+    saveFavoriteHint: 'Bookmarks this quote in your Favorites list',
+    removeFavoriteLabel: 'Remove quote from favorites',
+    removeFavoriteHint: 'Removes this quote from your Favorites list',
+    removeSavedQuoteLabel: (author: string) =>
+      `Remove saved quote by ${author} from favorites`,
+    quotesTabLabel: 'Quotes tab',
+    quotesTabHint: 'Switches to the quote generator screen',
+    favoritesTabLabel: (count: number) =>
+      `Favorites tab, ${count} ${count === 1 ? 'saved quote' : 'saved quotes'}`,
+    favoritesTabHint: 'Switches to your saved favorite quotes screen',
+    favoritesCounter: (count: number) =>
+      `${count} ${count === 1 ? 'saved quote' : 'saved quotes'}`,
   },
 } as const;
