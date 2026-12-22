@@ -1,8 +1,55 @@
-import type { Quote, RandomNumberGenerator } from '../../types/quote';
+import {
+  ALL_CATEGORIES,
+  type Quote,
+  type QuoteCategory,
+  type QuoteCategoryCounts,
+  type QuoteFilter,
+  type RandomNumberGenerator,
+} from '../../types/quote';
 
 export interface SelectQuoteOptions {
   readonly excludeId?: string | null;
   readonly random?: RandomNumberGenerator;
+}
+
+/**
+ * Returns only the quotes matching the active filter.
+ * When `filter` is `ALL_CATEGORIES`, all quotes are returned.
+ */
+export function filterQuotesByCategory(
+  quotes: readonly Quote[],
+  filter: QuoteFilter
+): readonly Quote[] {
+  if (filter === ALL_CATEGORIES) {
+    return quotes;
+  }
+
+  return quotes.filter((quote) => quote.category === filter);
+}
+
+/**
+ * Computes quote totals for `All` and each individual category.
+ */
+export function countQuotesByCategory(
+  quotes: readonly Quote[]
+): QuoteCategoryCounts {
+  const counts: Record<QuoteCategory, number> = {
+    Motivation: 0,
+    Education: 0,
+    Inspiration: 0,
+    Life: 0,
+  };
+
+  for (const quote of quotes) {
+    if (quote.category in counts) {
+      counts[quote.category] += 1;
+    }
+  }
+
+  return {
+    [ALL_CATEGORIES]: quotes.length,
+    ...counts,
+  };
 }
 
 /**

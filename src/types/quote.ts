@@ -7,6 +7,17 @@ export const QUOTE_CATEGORIES = [
 
 export type QuoteCategory = (typeof QUOTE_CATEGORIES)[number];
 
+export const ALL_CATEGORIES = 'All' as const;
+
+export type QuoteFilter = typeof ALL_CATEGORIES | QuoteCategory;
+
+export const QUOTE_FILTER_OPTIONS: readonly QuoteFilter[] = [
+  ALL_CATEGORIES,
+  ...QUOTE_CATEGORIES,
+];
+
+export type QuoteCategoryCounts = Readonly<Record<QuoteFilter, number>>;
+
 export interface Quote {
   readonly id: string;
   readonly text: string;
@@ -37,3 +48,19 @@ export type QuoteLoadResult =
     };
 
 export type RandomNumberGenerator = () => number;
+
+export type QuoteCopyResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly errorMessage: string };
+
+export type QuoteShareResult =
+  | { readonly status: 'shared' }
+  | { readonly status: 'dismissed' }
+  | { readonly status: 'error'; readonly errorMessage: string };
+
+export type QuoteFeedbackKind = 'success' | 'info' | 'error';
+
+export interface QuoteActionFeedback {
+  readonly kind: QuoteFeedbackKind;
+  readonly message: string;
+}
