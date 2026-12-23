@@ -119,7 +119,6 @@ export function QuoteActionBar({
                 isSuccessFeedback && styles.feedbackTextSuccess,
                 isErrorFeedback && styles.feedbackTextError,
               ]}
-              numberOfLines={1}
             >
               {feedback.message}
             </Text>

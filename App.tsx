@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
-import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BottomTabBar } from './src/components/BottomTabBar';
 import {
@@ -11,17 +11,41 @@ import { FavoritesScreen } from './src/features/favorites/FavoritesScreen';
 import { QuoteScreen } from './src/features/quotes/QuoteScreen';
 import type { AppTab } from './src/types/favorite';
 
-function AppContent(): React.JSX.Element {
+export function AppContent(): React.JSX.Element {
   const [activeTab, setActiveTab] = useState<AppTab>('quotes');
   const { favoritesCount } = useFavorites();
+
+  useEffect(() => {
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        if (activeTab === 'favorites') {
+          setActiveTab('quotes');
+          return true;
+        }
+        return false;
+      }
+    );
+
+    return () => {
+      subscription.remove();
+    };
+  }, [activeTab]);
+
+  const isQuotesHidden = activeTab !== 'quotes';
 
   return (
     <View style={styles.root}>
       <View
         style={[
           styles.screenWrapper,
-          activeTab !== 'quotes' && styles.hiddenScreen,
+          isQuotesHidden && styles.hiddenScreen,
         ]}
+        accessibilityElementsHidden={isQuotesHidden}
+        importantForAccessibility={
+          isQuotesHidden ? 'no-hide-descendants' : 'auto'
+        }
+        testID="quotes-tab-wrapper"
       >
         <QuoteScreen includeBottomInset={false} />
       </View>

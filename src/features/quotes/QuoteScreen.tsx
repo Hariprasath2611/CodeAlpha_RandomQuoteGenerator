@@ -61,10 +61,24 @@ export function QuoteScreen({
     didCopyCurrentQuote,
     copyQuote,
     shareCurrentQuote,
+    clearFeedback,
   } = useQuoteActions({
     ...actionOptions,
     quoteId: currentQuote?.id ?? null,
   });
+
+  const handleSelectFilter = useCallback(
+    (filter: Parameters<typeof selectFilter>[0]) => {
+      clearFeedback();
+      selectFilter(filter);
+    },
+    [clearFeedback, selectFilter]
+  );
+
+  const handleNextQuote = useCallback(() => {
+    clearFeedback();
+    showNextQuote();
+  }, [clearFeedback, showNextQuote]);
 
   const handleCopy = useCallback(() => {
     if (currentQuote !== null) {
@@ -169,7 +183,7 @@ export function QuoteScreen({
         <CategoryFilterBar
           selectedFilter={selectedFilter}
           categoryCounts={categoryCounts}
-          onSelectFilter={selectFilter}
+          onSelectFilter={handleSelectFilter}
           disabled={isLoading || status === 'error'}
         />
 
@@ -188,7 +202,7 @@ export function QuoteScreen({
 
           <PrimaryButton
             label={APP_STRINGS.newQuoteButton}
-            onPress={showNextQuote}
+            onPress={handleNextQuote}
             disabled={!canRequestNext}
             accessibilityLabel={APP_STRINGS.a11y.newQuoteLabel}
             accessibilityHint={APP_STRINGS.a11y.newQuoteHint}
