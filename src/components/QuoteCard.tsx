@@ -1,5 +1,12 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type ScrollViewInstance,
+} from 'react-native';
 import { APP_STRINGS } from '../constants/strings';
 import {
   COLORS,
@@ -26,6 +33,11 @@ export function QuoteCard({
   favoriteDisabled = false,
 }: QuoteCardProps): React.JSX.Element {
   const isLongQuote = quote.text.length >= LONG_QUOTE_THRESHOLD;
+  const scrollRef = useRef<ScrollViewInstance>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [quote.id]);
 
   return (
     <View
@@ -101,6 +113,7 @@ export function QuoteCard({
       </View>
 
       <ScrollView
+        ref={scrollRef}
         style={styles.scrollArea}
         contentContainerStyle={styles.scrollContent}
         bounces={false}

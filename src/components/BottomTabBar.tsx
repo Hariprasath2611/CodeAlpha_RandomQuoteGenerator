@@ -42,6 +42,7 @@ export function BottomTabBar({
         >
           <Text
             style={[styles.tabLabel, isQuotesActive && styles.tabLabelActive]}
+            numberOfLines={1}
           >
             {APP_STRINGS.quotesTabLabel}
           </Text>
@@ -66,6 +67,7 @@ export function BottomTabBar({
               styles.tabLabel,
               isFavoritesActive && styles.tabLabelActive,
             ]}
+            numberOfLines={1}
           >
             {APP_STRINGS.favoritesTabLabel}
           </Text>
@@ -82,6 +84,7 @@ export function BottomTabBar({
                   styles.badgeText,
                   isFavoritesActive && styles.badgeTextActive,
                 ]}
+                numberOfLines={1}
               >
                 {favoritesCount}
               </Text>
@@ -131,6 +134,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 18,
     color: COLORS.textSecondary,
+    flexShrink: 1,
   },
   tabLabelActive: {
     color: COLORS.accent,

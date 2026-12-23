@@ -33,17 +33,22 @@ export function FavoritesScreen({
     removeFavorite,
     retryHydration,
     retrySave,
+    clearError,
   } = useFavorites();
 
   const isWriteError = error?.code === 'WRITE_FAILED';
+  const isDismissibleWarning =
+    error?.code === 'CORRUPTED_DATA' && favoritesCount > 0;
 
   const handleWarningAction = useCallback(() => {
     if (isWriteError) {
       void retrySave();
+    } else if (isDismissibleWarning) {
+      clearError();
     } else {
       void retryHydration();
     }
-  }, [isWriteError, retryHydration, retrySave]);
+  }, [clearError, isDismissibleWarning, isWriteError, retryHydration, retrySave]);
 
   const handleRemove = useCallback(
     (quoteId: string) => {
@@ -94,12 +99,16 @@ export function FavoritesScreen({
               accessibilityLabel={
                 isWriteError
                   ? APP_STRINGS.a11y.retrySaveLabel
-                  : APP_STRINGS.a11y.retryLabel
+                  : isDismissibleWarning
+                    ? APP_STRINGS.a11y.dismissWarningLabel
+                    : APP_STRINGS.a11y.retryLabel
               }
               accessibilityHint={
                 isWriteError
                   ? APP_STRINGS.a11y.retrySaveHint
-                  : APP_STRINGS.a11y.retryHint
+                  : isDismissibleWarning
+                    ? APP_STRINGS.a11y.dismissWarningHint
+                    : APP_STRINGS.a11y.retryHint
               }
               style={({ pressed }) => [
                 styles.warningRetryButton,
@@ -110,7 +119,9 @@ export function FavoritesScreen({
               <Text style={styles.warningRetryText}>
                 {isWriteError
                   ? APP_STRINGS.favoritesRetrySaveButton
-                  : APP_STRINGS.retryButton}
+                  : isDismissibleWarning
+                    ? APP_STRINGS.dismissWarningButton
+                    : APP_STRINGS.retryButton}
               </Text>
             </Pressable>
           </View>
