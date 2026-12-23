@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AppErrorBoundary } from './src/components/AppErrorBoundary';
 import { BottomTabBar } from './src/components/BottomTabBar';
 import {
   FavoritesProvider,
@@ -71,10 +72,12 @@ export function AppContent(): React.JSX.Element {
 export default function App(): React.JSX.Element {
   return (
     <SafeAreaProvider>
-      <FavoritesProvider>
-        <StatusBar style="dark" />
-        <AppContent />
-      </FavoritesProvider>
+      <AppErrorBoundary>
+        <FavoritesProvider>
+          <StatusBar style="dark" />
+          <AppContent />
+        </FavoritesProvider>
+      </AppErrorBoundary>
     </SafeAreaProvider>
   );
 }
