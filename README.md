@@ -1,6 +1,6 @@
 # Random Quote Generator (`CodeAlpha_RandomQuoteGenerator`)
 
-**CodeAlpha App Development Internship — Project 2 (Day 8/22: Favorites System)**
+**CodeAlpha App Development Internship — Project 2 (Day 9/22: Quality, Bug Fixes, and Completeness)**
 
 A clean, accessible React Native mobile application built with Expo and strict TypeScript that presents curated inspirational, motivational, educational, and life-related quotes with category filtering, clipboard copying, native sharing, and a persistent Favorites system.
 
@@ -53,7 +53,7 @@ Favorites persistence is isolated in `src/features/favorites/favoritesStorage.ts
   - Missing key → returns an empty list cleanly.
   - Partial malformed entries → drops invalid/duplicate items, keeps all valid saved quotes, and surfaces a non-blocking storage notice.
   - Unparseable JSON, unsupported schema version, or read error → returns a typed error and **never** overwrites the existing stored data automatically.
-- **Data-loss prevention:** Mutations are ignored until hydration completes (`isHydratedRef`), and writes are serialized through a sequential promise queue (`writeQueueRef`) backed by a live ref snapshot (`favoritesRef`) so rapid toggles cannot race or lose updates.
+- **Data-loss prevention:** Mutations are ignored until hydration completes (`isHydratedRef`), writes are serialized through a sequential promise queue (`writeQueueRef`) backed by a live ref snapshot (`favoritesRef`), and retrying a failed write invokes `retrySave()` to persist in-memory favorites rather than overwriting them via `retryHydration()`.
 - **Testability:** Both `loadFavorites`/`saveFavorites` and `FavoritesProvider` accept an injectable `FavoritesStorageDriver`, keeping tests fast and deterministic without relying on device storage.
 
 ---
@@ -95,7 +95,7 @@ npm install
 
 ## Testing & Verification
 
-The test suite (`tests/` — **11 suites, 76 tests**) covers:
+The test suite (`tests/` — **12 suites, 83 tests**) covers:
 
 1. **Quote dataset integrity (`tests/quoteData.test.ts`):** 60 curated entries, schema validity, unique IDs, unique normalized texts, category balance, and short/long quote coverage.
 2. **Validation utilities (`tests/quoteValidation.test.ts`):** Text normalization, type guards, duplicate ID/text detection, malformed entry filtering, and validation reports.
@@ -108,6 +108,7 @@ The test suite (`tests/` — **11 suites, 76 tests**) covers:
 9. **Favorites storage (`tests/favoritesStorage.test.ts`):** Save/load round-trips, missing key handling, corrupted JSON protection (no overwrite), schema version rejection, partial entry recovery, and read/write failure handling.
 10. **Favorites integration & sync (`tests/favoritesIntegration.test.tsx`):** Saving on `QuoteScreen`, displaying on `FavoritesScreen`, removing & syncing back, simulated app restart persistence, empty state navigation, and corrupted storage warning UI.
 11. **UI components & regressions (`tests/quoteComponents.test.tsx`):** `QuoteCard`, `PrimaryButton`, `CategoryFilterBar`, `QuoteActionBar`, `StateView`, and full `QuoteScreen` integration flows covering Day 6 & Day 7 functionality.
+12. **Day 9 regressions (`tests/day9Regressions.test.tsx`):** `WRITE_FAILED` `retrySave()` preservation, `READ_FAILED` hydration recovery, Android `BackHandler` behavior, hidden-tab accessibility hiding, stale feedback clearing, synchronous loader throws, `CategoryBadge`, multi-line feedback wrapping, and centralized empty-category labels.
 
 Run all checks:
 
@@ -136,6 +137,7 @@ CodeAlpha_RandomQuoteGenerator/
 ├── src/
 │   ├── components/
 │   │   ├── BottomTabBar.tsx            # Accessible two-tab bar with live favorites badge
+│   │   ├── CategoryBadge.tsx           # Shared reusable category pill badge
 │   │   ├── CategoryFilterBar.tsx       # Scrollable category filter chips with counts
 │   │   ├── FavoriteQuoteCard.tsx       # Saved quote card with category and Remove action
 │   │   ├── PrimaryButton.tsx           # Accessible reusable primary CTA button
@@ -168,6 +170,7 @@ CodeAlpha_RandomQuoteGenerator/
 │       ├── quoteActions.ts             # Formatting, clipboard copy, and native share helpers
 │       └── quoteValidation.ts          # Validation, normalization, and duplicate detection
 └── tests/
+    ├── day9Regressions.test.tsx        # Day 9 bug fixes, back-handler, and a11y regressions
     ├── favoritesIntegration.test.tsx   # Sync, restart persistence, and corruption UI tests
     ├── favoritesLogic.test.ts          # Pure favorites manipulation unit tests
     ├── favoritesStorage.test.ts        # Storage schema, recovery, and error unit tests
@@ -195,13 +198,31 @@ CodeAlpha_RandomQuoteGenerator/
 - [x] **Copy Quote** via `expo-clipboard` and **Share Quote** via built-in React Native `Share` API
 - [x] Verified with automated tests, strict TS, ESLint, `expo install --check`, and Android export
 
-### Day 8/22 — Favorites System (Complete — pending device verification)
+### Day 8/22 — Favorites System (Complete)
 - [x] Favorite/bookmark toggle (`☆ Save` / `★ Saved`) on `QuoteCard` with duplicate prevention
 - [x] Versioned persistent local storage via `@react-native-async-storage/async-storage` with corruption safety and serialized write queue
 - [x] Dedicated **Favorites** screen with saved quote cards, category & author details, **Remove** action, empty state, and storage warning banner
 - [x] Live synchronization across **Quotes** and **Favorites** tabs via `FavoritesContext`
-- [x] Automated tests (11 suites, 76 passing tests), strict TypeScript, ESLint, `expo install --check`, and Android export
-- [ ] Physical Android device verification via Expo Go (save, remove, restart persistence, tab switching)
+- [x] Tested on physical Android device via Expo Go
+
+### Day 9/22 — Quality, Bug Fixes, and Completeness (Complete — pending device re-check)
+- [x] Fixed `WRITE_FAILED` retry data-loss risk by adding `retrySave()` (separate from `retryHydration()`)
+- [x] Extracted shared `CategoryBadge` component to remove UI duplication across cards
+- [x] Added Android `BackHandler` navigation (Favorites → Quotes) and hidden-tab TalkBack guards
+- [x] Improved touch targets (`hitSlop`), counter pill non-wrapping, multi-line feedback wrapping, and live-region placement
+- [x] Cleared stale copy/share feedback on quote/filter change and at the start of fresh actions
+- [x] Hardened `useQuoteGenerator` loader error boundary and centralized `APP_STRINGS.showAllCategoriesButton`
+- [x] Automated verification: 12 suites / 83 passing tests, strict TypeScript, ESLint, `expo install --check`, and Android export
+- [ ] Physical Android device verification checklist (see below)
+
+### Manual Android Device Checklist (Expo Go)
+1. Launch app and confirm immediate quote display with crisp counter pill on narrow screen widths.
+2. Switch category chips (`All`, `Motivation`, `Education`, `Inspiration`, `Life`) and verify counter updates and **New Quote** stays within the active category without immediate repeat.
+3. Tap **Copy Quote**, paste into another app to verify text + author, then tap **New Quote** and verify feedback clears immediately (no stale `"Copied"` label).
+4. Tap **Share Quote**, cancel the Android share sheet, confirm info message wraps cleanly without truncation, then share successfully.
+5. Save multiple quotes (`☆ Save` → `★ Saved`), switch to **Favorites**, press the Android hardware/gesture Back button and verify it returns to **Quotes** instead of exiting the app.
+6. Remove a favorite on **Favorites**, force-close and reopen Expo Go, and confirm remaining favorites persist while removed items stay removed.
+7. Optionally enable Android **TalkBack** / increased font size and verify tab focus does not reach hidden **Quotes** controls when **Favorites** is active.
 
 ---
 
