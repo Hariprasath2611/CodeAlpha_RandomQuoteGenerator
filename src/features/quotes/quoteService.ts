@@ -1,5 +1,7 @@
+import { APP_STRINGS } from '../../constants/strings';
 import { LOCAL_QUOTES } from '../../data/quotes';
 import type { Quote, QuoteLoadResult } from '../../types/quote';
+import { getErrorMessage } from '../../utils/errorMessage';
 import { filterValidQuotes } from '../../utils/quoteValidation';
 
 /**
@@ -13,7 +15,7 @@ export function loadQuotes(source: readonly Quote[] = LOCAL_QUOTES): QuoteLoadRe
         ok: false,
         error: {
           code: 'INVALID_COLLECTION',
-          message: 'Quote source data is not a valid list.',
+          message: APP_STRINGS.invalidCollectionError,
         },
       };
     }
@@ -25,16 +27,11 @@ export function loadQuotes(source: readonly Quote[] = LOCAL_QUOTES): QuoteLoadRe
       quotes: sanitizedQuotes,
     };
   } catch (error) {
-    const message =
-      error instanceof Error && error.message.trim().length > 0
-        ? error.message
-        : 'An unexpected error occurred while loading quotes.';
-
     return {
       ok: false,
       error: {
         code: 'LOAD_FAILED',
-        message,
+        message: getErrorMessage(error, APP_STRINGS.unexpectedLoadError),
       },
     };
   }

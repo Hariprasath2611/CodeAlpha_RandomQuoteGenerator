@@ -44,6 +44,24 @@ export const APP_STRINGS = {
   favoritesWriteErrorMessage:
     'Could not save your favorites change. Please try again.',
   favoritesRetrySaveButton: 'Retry Save',
+  dismissWarningButton: 'Dismiss',
+  errorBoundaryTitle: 'Something went wrong',
+  errorBoundaryMessage:
+    'An unexpected display error occurred. Tap Try Again to reload the screen safely.',
+  invalidCollectionError: 'Quote source data is not a valid list.',
+  unexpectedLoadError: 'An unexpected error occurred while loading quotes.',
+  clipboardFallbackError: 'Unable to copy quote to clipboard.',
+  shareFallbackError: 'Unable to open share sheet.',
+  corruptedFavoritesReadError:
+    'Saved favorites could not be read because the data is corrupted.',
+  corruptedFavoritesSchemaError:
+    'Saved favorites data has an unexpected format.',
+  unsupportedFavoritesVersionError:
+    'Saved favorites data version is unsupported.',
+  readFavoritesFallbackError:
+    'Unable to load saved favorites from device storage.',
+  writeFavoritesFallbackError:
+    'Unable to save favorites to device storage.',
   a11y: {
     newQuoteLabel: 'Show a new random quote',
     newQuoteHint:
@@ -56,6 +74,8 @@ export const APP_STRINGS = {
     retryHint: 'Attempts to reload the quote collection',
     retrySaveLabel: 'Retry saving favorites',
     retrySaveHint: 'Attempts to save your current favorites list to device storage',
+    dismissWarningLabel: 'Dismiss storage notice',
+    dismissWarningHint: 'Hides this storage notice banner',
     filterBarLabel: 'Quote category filter',
     filterOptionLabel: (label: string, count: number, isSelected: boolean) =>
       `${label}, ${count} ${count === 1 ? 'quote' : 'quotes'}${isSelected ? ', selected' : ''}`,

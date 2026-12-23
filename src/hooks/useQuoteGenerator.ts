@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import { APP_STRINGS } from '../constants/strings';
 import {
   countQuotesByCategory,
   filterQuotesByCategory,
@@ -16,6 +17,7 @@ import {
   type QuoteStatus,
   type RandomNumberGenerator,
 } from '../types/quote';
+import { getErrorMessage } from '../utils/errorMessage';
 
 export interface UseQuoteGeneratorOptions {
   readonly loadQuotesFn?: () => QuoteLoadResult;
@@ -104,16 +106,11 @@ function safeInvokeLoader(loadQuotesFn: () => QuoteLoadResult): QuoteLoadResult 
   try {
     return loadQuotesFn();
   } catch (error) {
-    const message =
-      error instanceof Error && error.message.trim().length > 0
-        ? error.message
-        : 'An unexpected error occurred while loading quotes.';
-
     return {
       ok: false,
       error: {
         code: 'LOAD_FAILED',
-        message,
+        message: getErrorMessage(error, APP_STRINGS.unexpectedLoadError),
       },
     };
   }

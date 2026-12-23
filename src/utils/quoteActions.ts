@@ -1,6 +1,8 @@
 import * as Clipboard from 'expo-clipboard';
 import { Share, type ShareContent } from 'react-native';
+import { APP_STRINGS } from '../constants/strings';
 import type { Quote, QuoteCopyResult, QuoteShareResult } from '../types/quote';
+import { getErrorMessage } from './errorMessage';
 
 export type ClipboardWriter = (text: string) => Promise<boolean>;
 export interface QuoteShareResponse {
@@ -29,20 +31,15 @@ export async function copyQuoteToClipboard(
     if (!copied) {
       return {
         ok: false,
-        errorMessage: 'Unable to copy quote to clipboard.',
+        errorMessage: APP_STRINGS.clipboardFallbackError,
       };
     }
 
     return { ok: true };
   } catch (error) {
-    const message =
-      error instanceof Error && error.message.trim().length > 0
-        ? error.message
-        : 'Unable to copy quote to clipboard.';
-
     return {
       ok: false,
-      errorMessage: message,
+      errorMessage: getErrorMessage(error, APP_STRINGS.clipboardFallbackError),
     };
   }
 }
@@ -68,14 +65,9 @@ export async function shareQuote(
 
     return { status: 'shared' };
   } catch (error) {
-    const message =
-      error instanceof Error && error.message.trim().length > 0
-        ? error.message
-        : 'Unable to open share sheet.';
-
     return {
       status: 'error',
-      errorMessage: message,
+      errorMessage: getErrorMessage(error, APP_STRINGS.shareFallbackError),
     };
   }
 }

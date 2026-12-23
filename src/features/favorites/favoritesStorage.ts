@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { APP_STRINGS } from '../../constants/strings';
 import type {
   FavoriteQuote,
   FavoritesLoadResult,
@@ -6,6 +7,7 @@ import type {
   FavoritesStorageDriver,
   FavoritesStoragePayloadV1,
 } from '../../types/favorite';
+import { getErrorMessage } from '../../utils/errorMessage';
 import { isValidQuote } from '../../utils/quoteValidation';
 import { deduplicateFavorites } from './favoritesLogic';
 
@@ -48,7 +50,7 @@ export function parseFavoritesPayload(raw: string): FavoritesLoadResult {
       favorites: [],
       error: {
         code: 'CORRUPTED_DATA',
-        message: 'Saved favorites could not be read because the data is corrupted.',
+        message: APP_STRINGS.corruptedFavoritesReadError,
       },
     };
   }
@@ -59,7 +61,7 @@ export function parseFavoritesPayload(raw: string): FavoritesLoadResult {
       favorites: [],
       error: {
         code: 'INVALID_SCHEMA',
-        message: 'Saved favorites data has an unexpected format.',
+        message: APP_STRINGS.corruptedFavoritesSchemaError,
       },
     };
   }
@@ -74,7 +76,7 @@ export function parseFavoritesPayload(raw: string): FavoritesLoadResult {
       favorites: [],
       error: {
         code: 'INVALID_SCHEMA',
-        message: 'Saved favorites data version is unsupported.',
+        message: APP_STRINGS.unsupportedFavoritesVersionError,
       },
     };
   }
@@ -116,17 +118,12 @@ export async function loadFavorites(
 
     return parseFavoritesPayload(raw);
   } catch (error) {
-    const message =
-      error instanceof Error && error.message.trim().length > 0
-        ? error.message
-        : 'Unable to load saved favorites from device storage.';
-
     return {
       ok: false,
       favorites: [],
       error: {
         code: 'READ_FAILED',
-        message,
+        message: getErrorMessage(error, APP_STRINGS.readFavoritesFallbackError),
       },
     };
   }
@@ -148,16 +145,11 @@ export async function saveFavorites(
     await driver.setItem(FAVORITES_STORAGE_KEY, JSON.stringify(payload));
     return { ok: true };
   } catch (error) {
-    const message =
-      error instanceof Error && error.message.trim().length > 0
-        ? error.message
-        : 'Unable to save favorites to device storage.';
-
     return {
       ok: false,
       error: {
         code: 'WRITE_FAILED',
-        message,
+        message: getErrorMessage(error, APP_STRINGS.writeFavoritesFallbackError),
       },
     };
   }
