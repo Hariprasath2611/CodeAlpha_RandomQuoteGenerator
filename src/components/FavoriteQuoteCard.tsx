@@ -11,7 +11,7 @@ export interface FavoriteQuoteCardProps {
   readonly disableRemove?: boolean;
 }
 
-export function FavoriteQuoteCard({
+export const FavoriteQuoteCard = React.memo(function FavoriteQuoteCard({
   quote,
   onRemove,
   disableRemove = false,
@@ -46,7 +46,7 @@ export function FavoriteQuoteCard({
       <Text style={styles.authorText}>— {quote.author}</Text>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {

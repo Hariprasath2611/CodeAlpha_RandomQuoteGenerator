@@ -8,7 +8,7 @@ export interface CategoryBadgeProps {
   readonly testID?: string;
 }
 
-export function CategoryBadge({
+export const CategoryBadge = React.memo(function CategoryBadge({
   category,
   testID,
 }: CategoryBadgeProps): React.JSX.Element {
@@ -19,7 +19,7 @@ export function CategoryBadge({
       </Text>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   badge: {

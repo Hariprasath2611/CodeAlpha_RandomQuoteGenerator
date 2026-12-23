@@ -15,7 +15,7 @@ export interface CategoryFilterBarProps {
   readonly disabled?: boolean;
 }
 
-export function CategoryFilterBar({
+export const CategoryFilterBar = React.memo(function CategoryFilterBar({
   selectedFilter,
   categoryCounts,
   onSelectFilter,
@@ -96,7 +96,7 @@ export function CategoryFilterBar({
       </ScrollView>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   wrapper: {
