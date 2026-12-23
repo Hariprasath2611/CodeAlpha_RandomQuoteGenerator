@@ -37,11 +37,13 @@ export const APP_STRINGS = {
   favoritesEmptyMessage:
     'Tap Save on any quote you love and it will appear here for quick access anytime.',
   browseQuotesButton: 'Browse Quotes',
+  showAllCategoriesButton: 'Show All Categories',
   favoritesStorageWarningTitle: 'Storage notice',
   favoritesCorruptedMessage:
     'Some previously saved favorites could not be read. New favorites you save will be stored safely.',
   favoritesWriteErrorMessage:
     'Could not save your favorites change. Please try again.',
+  favoritesRetrySaveButton: 'Retry Save',
   a11y: {
     newQuoteLabel: 'Show a new random quote',
     newQuoteHint:
@@ -52,6 +54,8 @@ export const APP_STRINGS = {
     shareQuoteHint: 'Opens the device share sheet with the current quote and author',
     retryLabel: 'Retry loading quotes',
     retryHint: 'Attempts to reload the quote collection',
+    retrySaveLabel: 'Retry saving favorites',
+    retrySaveHint: 'Attempts to save your current favorites list to device storage',
     filterBarLabel: 'Quote category filter',
     filterOptionLabel: (label: string, count: number, isSelected: boolean) =>
       `${label}, ${count} ${count === 1 ? 'quote' : 'quotes'}${isSelected ? ', selected' : ''}`,

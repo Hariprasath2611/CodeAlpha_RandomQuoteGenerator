@@ -32,7 +32,18 @@ export function FavoritesScreen({
     error,
     removeFavorite,
     retryHydration,
+    retrySave,
   } = useFavorites();
+
+  const isWriteError = error?.code === 'WRITE_FAILED';
+
+  const handleWarningAction = useCallback(() => {
+    if (isWriteError) {
+      void retrySave();
+    } else {
+      void retryHydration();
+    }
+  }, [isWriteError, retryHydration, retrySave]);
 
   const handleRemove = useCallback(
     (quoteId: string) => {
@@ -77,14 +88,29 @@ export function FavoritesScreen({
               <Text style={styles.warningMessage}>{error.message}</Text>
             </View>
             <Pressable
-              onPress={() => void retryHydration()}
+              onPress={handleWarningAction}
+              hitSlop={8}
               accessibilityRole="button"
-              accessibilityLabel={APP_STRINGS.a11y.retryLabel}
-              style={styles.warningRetryButton}
+              accessibilityLabel={
+                isWriteError
+                  ? APP_STRINGS.a11y.retrySaveLabel
+                  : APP_STRINGS.a11y.retryLabel
+              }
+              accessibilityHint={
+                isWriteError
+                  ? APP_STRINGS.a11y.retrySaveHint
+                  : APP_STRINGS.a11y.retryHint
+              }
+              style={({ pressed }) => [
+                styles.warningRetryButton,
+                pressed && styles.warningRetryButtonPressed,
+              ]}
               testID="favorites-retry-button"
             >
               <Text style={styles.warningRetryText}>
-                {APP_STRINGS.retryButton}
+                {isWriteError
+                  ? APP_STRINGS.favoritesRetrySaveButton
+                  : APP_STRINGS.retryButton}
               </Text>
             </Pressable>
           </View>
@@ -108,7 +134,7 @@ export function FavoritesScreen({
           />
         ) : (
           <FlatList
-            data={favorites as FavoriteQuote[]}
+            data={favorites}
             renderItem={renderItem}
             keyExtractor={keyExtractor}
             contentContainerStyle={styles.listContent}
@@ -166,12 +192,17 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
   },
   warningRetryButton: {
+    minHeight: 36,
+    justifyContent: 'center',
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.xs + 2,
     borderRadius: RADII.pill,
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.error,
+  },
+  warningRetryButtonPressed: {
+    backgroundColor: COLORS.errorTint,
   },
   warningRetryText: {
     ...TYPOGRAPHY.caption,

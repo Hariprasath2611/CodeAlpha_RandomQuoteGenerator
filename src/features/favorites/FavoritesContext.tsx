@@ -38,6 +38,7 @@ export interface FavoritesContextValue {
   readonly removeFavorite: (quoteId: string) => Promise<void>;
   readonly toggleFavorite: (quote: Quote) => Promise<'added' | 'removed' | null>;
   readonly retryHydration: () => Promise<void>;
+  readonly retrySave: () => Promise<void>;
   readonly clearError: () => void;
 }
 
@@ -227,6 +228,13 @@ export function FavoritesProvider({
     [commitFavorites]
   );
 
+  const retrySave = useCallback(async (): Promise<void> => {
+    if (!isHydratedRef.current) {
+      return;
+    }
+    await enqueuePersist(favoritesRef.current);
+  }, [enqueuePersist]);
+
   const clearError = useCallback(() => {
     setError(null);
   }, []);
@@ -244,6 +252,7 @@ export function FavoritesProvider({
       removeFavorite,
       toggleFavorite,
       retryHydration: hydrate,
+      retrySave,
       clearError,
     }),
     [
@@ -257,6 +266,7 @@ export function FavoritesProvider({
       isLoading,
       isSaving,
       removeFavorite,
+      retrySave,
       toggleFavorite,
     ]
   );

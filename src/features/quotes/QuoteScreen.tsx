@@ -123,7 +123,9 @@ export function QuoteScreen({
               : undefined
           }
           retryLabel={
-            isFilteredEmpty ? 'Show All Categories' : APP_STRINGS.retryButton
+            isFilteredEmpty
+              ? APP_STRINGS.showAllCategoriesButton
+              : APP_STRINGS.retryButton
           }
           onRetry={isFilteredEmpty ? handleShowAll : retry}
         />
