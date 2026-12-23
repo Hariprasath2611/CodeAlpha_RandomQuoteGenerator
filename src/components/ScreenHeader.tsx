@@ -46,7 +46,9 @@ export function ScreenHeader({
           accessibilityLabel={resolvedCounterLabel}
           testID="quote-counter"
         >
-          <Text style={styles.counterText}>{resolvedCounterText}</Text>
+          <Text style={styles.counterText} numberOfLines={1}>
+            {resolvedCounterText}
+          </Text>
         </View>
       ) : null}
     </View>
@@ -74,6 +76,7 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
   },
   counterPill: {
+    flexShrink: 0,
     backgroundColor: COLORS.surfaceMuted,
     borderRadius: RADII.pill,
     borderWidth: 1,

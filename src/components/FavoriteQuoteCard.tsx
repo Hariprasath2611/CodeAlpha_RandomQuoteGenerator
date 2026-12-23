@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { APP_STRINGS } from '../constants/strings';
 import { COLORS, RADII, SPACING, TYPOGRAPHY } from '../constants/theme';
 import type { FavoriteQuote } from '../types/favorite';
+import { CategoryBadge } from './CategoryBadge';
 
 export interface FavoriteQuoteCardProps {
   readonly quote: FavoriteQuote;
@@ -18,13 +19,12 @@ export function FavoriteQuoteCard({
   return (
     <View style={styles.card} testID={`favorite-card-${quote.id}`}>
       <View style={styles.topRow}>
-        <View style={styles.categoryBadge}>
-          <Text style={styles.categoryText}>{quote.category}</Text>
-        </View>
+        <CategoryBadge category={quote.category} />
 
         <Pressable
           onPress={() => onRemove(quote.id)}
           disabled={disableRemove}
+          hitSlop={8}
           testID={`remove-favorite-${quote.id}`}
           accessibilityRole="button"
           accessibilityLabel={APP_STRINGS.a11y.removeSavedQuoteLabel(quote.author)}
@@ -68,16 +68,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: SPACING.md,
-  },
-  categoryBadge: {
-    backgroundColor: COLORS.accentTint,
-    borderRadius: RADII.pill,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
-  },
-  categoryText: {
-    ...TYPOGRAPHY.badge,
-    color: COLORS.accent,
   },
   removeButton: {
     minHeight: 36,

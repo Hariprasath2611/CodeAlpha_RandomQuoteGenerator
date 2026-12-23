@@ -41,6 +41,7 @@ export function CategoryFilterBar({
               key={option}
               onPress={() => onSelectFilter(option)}
               disabled={disabled}
+              hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
               testID={`filter-chip-${option}`}
               accessibilityRole="button"
               accessibilityState={{ selected: isSelected, disabled }}

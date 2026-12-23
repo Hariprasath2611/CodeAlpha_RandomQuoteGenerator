@@ -10,6 +10,7 @@ import {
   TYPOGRAPHY,
 } from '../constants/theme';
 import type { Quote } from '../types/quote';
+import { CategoryBadge } from './CategoryBadge';
 
 export interface QuoteCardProps {
   readonly quote: Quote;
@@ -30,20 +31,16 @@ export function QuoteCard({
     <View
       style={styles.card}
       testID="quote-card"
-      accessibilityLiveRegion="polite"
       accessibilityLabel={APP_STRINGS.a11y.quoteCardLabel(quote.text, quote.author)}
     >
       <View style={styles.topRow}>
-        <View style={styles.categoryBadge}>
-          <Text style={styles.categoryText} testID="quote-category">
-            {quote.category}
-          </Text>
-        </View>
+        <CategoryBadge category={quote.category} testID="quote-category" />
 
         {onToggleFavorite ? (
           <Pressable
             onPress={onToggleFavorite}
             disabled={favoriteDisabled}
+            hitSlop={8}
             testID="favorite-toggle-button"
             accessibilityRole="button"
             accessibilityLabel={
@@ -111,6 +108,7 @@ export function QuoteCard({
       >
         <Text
           style={[styles.quoteText, isLongQuote && styles.longQuoteText]}
+          accessibilityLiveRegion="polite"
           testID="quote-text"
         >
           {quote.text}
@@ -147,17 +145,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: SPACING.md,
     marginBottom: SPACING.md,
-  },
-  categoryBadge: {
-    backgroundColor: COLORS.accentTint,
-    borderRadius: RADII.pill,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs + 1,
-  },
-  categoryText: {
-    ...TYPOGRAPHY.badge,
-    color: COLORS.accent,
   },
   quoteMark: {
     fontSize: 44,
