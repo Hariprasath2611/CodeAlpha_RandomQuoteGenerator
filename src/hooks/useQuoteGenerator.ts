@@ -100,6 +100,25 @@ function resolveStateForFilter(
   };
 }
 
+function safeInvokeLoader(loadQuotesFn: () => QuoteLoadResult): QuoteLoadResult {
+  try {
+    return loadQuotesFn();
+  } catch (error) {
+    const message =
+      error instanceof Error && error.message.trim().length > 0
+        ? error.message
+        : 'An unexpected error occurred while loading quotes.';
+
+    return {
+      ok: false,
+      error: {
+        code: 'LOAD_FAILED',
+        message,
+      },
+    };
+  }
+}
+
 function buildStateFromLoadResult(
   result: QuoteLoadResult,
   filter: QuoteFilter,
@@ -146,7 +165,7 @@ export function useQuoteGenerator(
   } = options;
 
   const [state, setState] = useState<InternalState>(() =>
-    buildStateFromLoadResult(loadQuotesFn(), initialFilter, random)
+    buildStateFromLoadResult(safeInvokeLoader(loadQuotesFn), initialFilter, random)
   );
 
   const categoryCounts = useMemo(
@@ -213,7 +232,7 @@ export function useQuoteGenerator(
 
   const retry = useCallback(() => {
     setState((previous) => {
-      const result = loadQuotesFn();
+      const result = safeInvokeLoader(loadQuotesFn);
       return buildStateFromLoadResult(result, previous.selectedFilter, random);
     });
   }, [loadQuotesFn, random]);

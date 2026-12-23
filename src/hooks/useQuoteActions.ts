@@ -117,6 +117,7 @@ export function useQuoteActions(
 
       copyLockRef.current = true;
       setIsCopying(true);
+      clearFeedback();
 
       try {
         const result = await copyFn(quote);
@@ -154,7 +155,7 @@ export function useQuoteActions(
         }
       }
     },
-    [copyFn, showTransientFeedback]
+    [clearFeedback, copyFn, showTransientFeedback]
   );
 
   const shareCurrentQuote = useCallback(
@@ -165,6 +166,7 @@ export function useQuoteActions(
 
       shareLockRef.current = true;
       setIsSharing(true);
+      clearFeedback();
 
       try {
         const result = await shareFn(quote);
